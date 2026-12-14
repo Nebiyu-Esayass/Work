@@ -30,6 +30,7 @@ const config = {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     "",
+  hcaptchaSiteKey: process.env.HCAPTCHA_SITE_KEY || "",
 };
 
 const output = `window.__WORK_OPPORTUNITY_CONFIG__ = ${JSON.stringify(

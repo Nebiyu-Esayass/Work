@@ -34,11 +34,14 @@ drop policy if exists "Allow public reads on applications"
   on public.applications;
 
 -- 3. Storage bucket for application photos.
--- Create the bucket (must also be created in the Supabase Dashboard under
--- Storage if the SQL below is restricted by your project settings).
+-- The bucket is private (public = false). No anonymous storage read policies
+-- are created. Photos are accessed only through short-lived signed URLs
+-- issued by the Edge Function for authorized internal use.
+-- Apply migration 002_rate_limiting_and_private_photos.sql to enforce this
+-- on an existing project where the bucket may already be public.
 insert into storage.buckets (id, name, public)
-values ('application-photos', 'application-photos', true)
-on conflict (id) do nothing;
+values ('application-photos', 'application-photos', false)
+on conflict (id) do update set public = false;
 
 -- 4. The Edge Function uses the server-only service key for storage access.
 -- Do not add anonymous storage policies: the application contains personal

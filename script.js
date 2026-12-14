@@ -63,8 +63,15 @@ const submissionEndpoint = SUPABASE_URL
   ? `${SUPABASE_URL}/functions/v1/submit-application`
   : "";
 const supabasePublishableKey = SUPABASE_ANON_KEY;
+const hcaptchaSiteKey = String(
+  runtimeConfig.hcaptchaSiteKey || buildTimeEnv.HCAPTCHA_SITE_KEY || "",
+)
+  .trim();
+const hcaptchaRequired = !!hcaptchaSiteKey;
 let selectedPhoto = null;
 let photoObjectUrl = null;
+let hcaptchaWidgetId = null;
+let hcaptchaToken = null;
 let validationAttempted = false;
 const registeredPhoneNumbers = new Set();
 const registeredIdentities = new Set();
@@ -387,6 +394,17 @@ const applyTheme = (theme) => {
 };
 
 applyLanguage(currentLanguage);
+
+// Initialize hCaptcha widget when the API script is available.
+if (hcaptchaRequired && typeof hcaptcha !== "undefined") {
+  const container = document.querySelector("#hcaptcha-container");
+  if (container) {
+    hcaptchaWidgetId = hcaptcha.render(container, {
+      sitekey: hcaptchaSiteKey,
+      size: "invisible",
+    });
+  }
+}
 
 languageToggle.addEventListener("click", () => {
   applyLanguage(currentLanguage === "en" ? "am" : "en");
@@ -841,6 +859,25 @@ form.addEventListener("submit", async (event) => {
   request.append("submission", JSON.stringify(payload));
   request.append("photo", selectedPhoto, selectedPhoto.name);
 
+  if (hcaptchaRequired) {
+    if (typeof hcaptcha === "undefined" || hcaptchaWidgetId === null) {
+      setSubmissionStatus(
+        "የCAPTCHA ማድረግ ተቆርጸምም።",
+        "CAPTCHA is not available. Submission is disabled.",
+      );
+      return;
+    }
+    hcaptchaToken = hcaptcha.getResponse(hcaptchaWidgetId);
+    if (!hcaptchaToken) {
+      setSubmissionStatus(
+        "እባክዎ የCAPTCHA ማስታወቂያን ለመፈተል ይህንን ይዘቱ።",
+        "Please complete the CAPTCHA challenge before submitting.",
+      );
+      return;
+    }
+    request.append("hcaptcha_token", hcaptchaToken);
+  }
+
   submitButton.disabled = true;
   form.setAttribute("aria-busy", "true");
   setSubmissionStatus("በመላክ ላይ…", "Submitting securely…");
@@ -876,5 +913,9 @@ form.addEventListener("submit", async (event) => {
   } finally {
     form.setAttribute("aria-busy", "false");
     submitButton.disabled = true;
+    if (hcaptchaWidgetId !== null && typeof hcaptcha !== "undefined") {
+      hcaptcha.reset(hcaptchaWidgetId);
+    }
+    hcaptchaToken = null;
   }
 });

@@ -1,25 +1,28 @@
 import { serve } from "https://deno.land/std@0.174.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.7";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+// ---------------------------------------------------------------------------
+// Configuration
+// ---------------------------------------------------------------------------
 
-interface ApplicationPayload {
-  name: string;
-  gender: string;
-  birthday: string;
-  birthplace: string;
-  region: string;
-  zone: string;
-  district: string;
-  house: string;
-  phone: string;
-  identity: string;
-}
+// Comma-separated list of allowed origins. CORS is not authentication; it only
+// restricts which browser origins may call this endpoint. The production
+// Vercel domain and approved local development origins must be listed here.
+const allowedOriginsRaw = Deno.env.get("ALLOWED_ORIGINS") ||
+  "http://localhost:4173,http://localhost:5173,http://127.0.0.1:4173,http://127.0.0.1:5173";
+const allowedOrigins = new Set(
+  allowedOriginsRaw.split(",").map((o) => o.trim()).filter(Boolean),
+);
+
+const hcaptchaSiteKey = Deno.env.get("HCAPTCHA_SITE_KEY") || "";
+const hcaptchaSecretKey = Deno.env.get("HCAPTCHA_SECRET_KEY") || "";
+
+// Rate limits: max submissions per window per client IP.
+const rateLimitMax = parseInt(Deno.env.get("RATE_LIMIT_MAX") || "5", 10);
+const rateLimitWindowSeconds = parseInt(
+  Deno.env.get("RATE_LIMIT_WINDOW_SECONDS") || "3600",
+  10,
+);
 
 const maxPhotoSize = 5 * 1024 * 1024;
 const allowedPhotoTypes = new Set([
@@ -29,11 +32,46 @@ const allowedPhotoTypes = new Set([
   "image/webp",
 ]);
 
-const jsonResponse = (body: Record<string, unknown>, status = 200) =>
+// Short-lived signed URL lifetime (seconds). Photos are never returned as
+// permanent public URLs; the bucket is private.
+const signedUrlExpiresIn = 300;
+
+const jsonResponse = (body: Record<string, unknown>, status = 200, origin: string | null = null) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(origin ? { "Access-Control-Allow-Origin": origin } : {}),
+      "Access-Control-Allow-Headers":
+        "authorization, x-client-info, apikey, content-type",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+    },
   });
+
+const corsPreflight = (origin: string | null) =>
+  new Response("ok", {
+    status: 204,
+    headers: {
+      ...(origin ? { "Access-Control-Allow-Origin": origin } : {}),
+      "Access-Control-Allow-Headers":
+        "authorization, x-client-info, apikey, content-type",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Max-Age": "86400",
+    },
+  });
+
+const isOriginAllowed = (origin: string | null): boolean => {
+  if (!origin) return false;
+  return allowedOrigins.has(origin);
+};
+
+const clientIp = (req: Request): string => {
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0].trim();
+  const realIp = req.headers.get("x-real-ip");
+  if (realIp) return realIp;
+  return "unknown";
+};
 
 const getServiceRoleKey = () => {
   const secretKeys = Deno.env.get("SUPABASE_SECRET_KEYS");
@@ -71,7 +109,7 @@ const isValidBirthday = (value: string) => {
   );
 };
 
-const isValidSubmission = (value: unknown): value is ApplicationPayload => {
+const isValidSubmission = (value: unknown): value is Record<string, string> => {
   if (!value || typeof value !== "object") {
     return false;
   }
@@ -114,15 +152,82 @@ const isValidSubmission = (value: unknown): value is ApplicationPayload => {
   );
 };
 
+    // Verify an hCaptcha token with hCaptcha's verification API.
+    // hCaptcha is used instead of a third-party CAPTCHA provider to avoid
+    // external hosting dependencies.
+const verifyCaptcha = async (token: string): Promise<boolean> => {
+  if (!hcaptchaSecretKey || !token) {
+    return false;
+  }
+
+  const formData = new FormData();
+  formData.append("secret", hcaptchaSecretKey);
+  formData.append("response", token);
+
+  try {
+    const response = await fetch("https://hcaptcha.com/siteverify", {
+      method: "POST",
+      body: formData,
+    });
+    const result = await response.json();
+    return result.success === true;
+  } catch {
+    return false;
+  }
+};
+
+// Atomic rate-limit check via PostgreSQL RPC.
+// Returns { allowed, remaining, resetAt } or throws on failure.
+const checkRateLimit = async (
+  supabase: ReturnType<typeof createClient>,
+  identifier: string,
+): Promise<{ allowed: boolean; remaining: number; resetAt: string }> => {
+  const { data, error } = await supabase.rpc(
+    "check_submission_rate_limit",
+    {
+      p_identifier: identifier,
+      p_limit: rateLimitMax,
+      p_window_seconds: rateLimitWindowSeconds,
+    },
+  );
+
+  if (error) {
+    throw error;
+  }
+
+  return {
+    allowed: data?.allowed ?? false,
+    remaining: data?.remaining ?? 0,
+    resetAt: data?.reset_at ?? new Date().toISOString(),
+  };
+};
+
 serve(async (req: Request) => {
+  const requestOrigin = req.headers.get("origin");
+  const origin = isOriginAllowed(requestOrigin) ? requestOrigin : null;
+
+  // Reject requests from disallowed origins. CORS is not authentication,
+  // but it reduces the attack surface for browser-based abuse.
+  if (!origin) {
+    return jsonResponse(
+      { error: "Origin not allowed." },
+      403,
+      null,
+    );
+  }
+
   // Handle CORS preflight requests.
   if (req.method === "OPTIONS") {
-    return new Response("ok", { status: 204, headers: corsHeaders });
+    return corsPreflight(origin);
   }
 
   // Only POST submissions are accepted.
   if (req.method !== "POST") {
-    return jsonResponse({ error: "Method not allowed. Use POST." }, 405);
+    return jsonResponse(
+      { error: "Method not allowed. Use POST." },
+      405,
+      origin,
+    );
   }
 
   // Supabase service client (server-side only; never exposed to the browser).
@@ -133,6 +238,7 @@ serve(async (req: Request) => {
     return jsonResponse(
       { error: "Supabase is not configured on the server." },
       500,
+      origin,
     );
   }
 
@@ -140,23 +246,68 @@ serve(async (req: Request) => {
   let uploadedFileName: string | null = null;
 
   try {
+    // ---- Rate limiting (server-side, PostgreSQL-backed) ----
+    const rateLimit = await checkRateLimit(supabase, clientIp(req));
+    if (!rateLimit.allowed) {
+      return jsonResponse(
+        {
+          error: "Too many submissions. Try again later.",
+          retryAfter: rateLimit.resetAt,
+        },
+        429,
+        origin,
+      );
+    }
+
+    // ---- hCaptcha verification ----
     const formData = await req.formData();
+    const captchaToken = formData.get("hcaptcha_token") as string | null;
+
+    if (!hcaptchaSiteKey || !hcaptchaSecretKey) {
+      return jsonResponse(
+        { error: "CAPTCHA is not configured on the server." },
+        500,
+        origin,
+      );
+    }
+
+    const captchaValid = await verifyCaptcha(captchaToken ?? "");
+    if (!captchaValid) {
+      return jsonResponse(
+        { error: "CAPTCHA verification failed." },
+        400,
+        origin,
+      );
+    }
+
     const submissionRaw = formData.get("submission") as string | null;
     const photo = formData.get("photo") as File | null;
 
     if (!submissionRaw) {
-      return jsonResponse({ error: "Missing submission payload." }, 400);
+      return jsonResponse(
+        { error: "Missing submission payload." },
+        400,
+        origin,
+      );
     }
 
     let submission: unknown;
     try {
       submission = JSON.parse(submissionRaw);
     } catch {
-      return jsonResponse({ error: "Invalid submission payload." }, 400);
+      return jsonResponse(
+        { error: "Invalid submission payload." },
+        400,
+        origin,
+      );
     }
 
     if (!isValidSubmission(submission)) {
-      return jsonResponse({ error: "Invalid application fields." }, 400);
+      return jsonResponse(
+        { error: "Invalid application fields." },
+        400,
+        origin,
+      );
     }
 
     if (
@@ -168,14 +319,11 @@ serve(async (req: Request) => {
       return jsonResponse(
         { error: "A JPG, PNG, GIF, or WEBP photo up to 5 MB is required." },
         400,
+        origin,
       );
     }
 
-    let photoUrl: string | null = null;
-    let photoFileName: string | null = null;
-
-    // Upload the photo to the public application-photos bucket using a generated
-    // path so a client-provided filename cannot escape the bucket directory.
+    // ---- Upload photo to the private application-photos bucket ----
     const extensionByType: Record<string, string> = {
       "image/jpeg": ".jpg",
       "image/png": ".png",
@@ -196,15 +344,21 @@ serve(async (req: Request) => {
       throw uploadError;
     }
 
-    const { data: publicUrlData } = supabase.storage
-      .from("application-photos")
-      .getPublicUrl(uploadedFileName);
+    // Create a short-lived signed URL for authorized internal access only.
+    // The bucket is private: no permanent public URL is ever issued or returned.
+    const { data: signedUrlData, error: signedUrlError } =
+      await supabase.storage
+        .from("application-photos")
+        .createSignedUrl(uploadedFileName, signedUrlExpiresIn);
 
-    photoUrl = publicUrlData.publicUrl;
-    photoFileName = photo.name;
+    if (signedUrlError) {
+      throw signedUrlError;
+    }
 
-    // Insert through the server-only client so the browser never receives a
-    // service key and the table does not need an anonymous insert policy.
+    // The signed URL is available for authorized internal review (signedUrlData.signedUrl)
+    // but is deliberately NOT returned to the unauthenticated submitter.
+
+    // ---- Insert application record through the service-role client ----
     const { error: insertError } = await supabase
       .from("applications")
       .insert([
@@ -219,8 +373,8 @@ serve(async (req: Request) => {
           house: submission.house,
           phone: submission.phone,
           identity: submission.identity,
-          photo_url: photoUrl,
-          photo_file_name: photoFileName,
+          photo_url: null, // Photo stored privately; no permanent URL exposed.
+          photo_file_name: photo.name,
           created_at: new Date().toISOString(),
         },
       ]);
@@ -229,7 +383,11 @@ serve(async (req: Request) => {
       throw insertError;
     }
 
-    return jsonResponse({ message: "Application saved successfully." });
+    return jsonResponse(
+      { message: "Application saved successfully." },
+      200,
+      origin,
+    );
   } catch (error) {
     console.error("submit-application error:", error);
 
@@ -242,6 +400,6 @@ serve(async (req: Request) => {
         );
     }
 
-    return jsonResponse({ error: "Submission failed." }, 500);
+    return jsonResponse({ error: "Submission failed." }, 500, origin);
   }
 });
