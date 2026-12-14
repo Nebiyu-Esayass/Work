@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="am">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co;"
+    >
+    <title>የካናዳ የሥራ ዕድል ማመልከቻ</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">ወደ ዋናው ይዘት ይሂዱ</a>
+    <svg class="icon-definitions" aria-hidden="true" focusable="false">
+      <symbol id="icon-sparkle" viewBox="0 0 24 24">
+        <path
+          d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2Z"
+        />
+      </symbol>
+      <symbol id="icon-arrow" viewBox="0 0 24 24">
+        <path d="M5 12h14m-7-7 7 7-7 7" />
+      </symbol>
+      <symbol id="icon-person" viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 8 0 0 1 16 0" />
+      </symbol>
+      <symbol id="icon-calendar" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M16 3v4M8 3v4M3 10h18" />
+      </symbol>
+      <symbol id="icon-pin" viewBox="0 0 24 24">
+        <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+        <circle cx="12" cy="10" r="2.5" />
+      </symbol>
+      <symbol id="icon-home" viewBox="0 0 24 24">
+        <path
+          d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1V10Z"
+        />
+      </symbol>
+      <symbol id="icon-phone" viewBox="0 0 24 24">
+        <path
+          d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 3a14 14 0 0 1-7-7l3-2-2-5Z"
+        />
+      </symbol>
+      <symbol id="icon-id" viewBox="0 0 24 24">
+        <rect x="2.5" y="4.5" width="19" height="15" rx="2" />
+        <circle cx="8" cy="11" r="2" />
+        <path d="M5 16a3 3 0 0 1 6 0m3-5h4m-4 4h4" />
+      </symbol>
+      <symbol id="icon-shield" viewBox="0 0 24 24">
+        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" />
+        <path d="m9 12 2 2 4-4" />
+      </symbol>
+    </svg>
+
+    <header>
+      <div class="header-inner">
+        <div class="brand">
+          <div
+            class="flag flag-small"
+          >
+            <svg
+              viewBox="0 0 60 40"
+              role="img"
+              aria-label="የካናዳ ባንዲራ"
+              class="flag-art"
+            >
+              <rect width="60" height="40" fill="#fff" />
+              <rect width="15" height="40" fill="#d80621" />
+              <rect x="45" width="15" height="40" fill="#d80621" />
+              <path
+                fill="#d80621"
+                d="M30 7l2.2 5.2 3.3-1.7-1.1 5.1 4.1 1.2-4.1 3.1 1.2 4.1-4.4-1.2-.9 7.2h-1.2l-.9-7.2-4.4 1.2 1.2-4.1-4.1-3.1 4.1-1.2-1.1-5.1 3.3 1.7L30 7Z"
+              />
+              <path fill="#d80621" d="M29.3 27h1.4v6h-1.4z" />
+            </svg>
+          </div>
+          <div>
+            <h1>የካናዳ የስራ ዕድል</h1>
+            <p>የካናዳ የሥራ ዕድል ፕሮግራም</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <div class="header-badge">
+            <svg aria-hidden="true"><use href="#icon-sparkle" /></svg>
+            <span>የሥራና ክህሎት ሚኒስቴር</span>
+          </div>
+          <button
+            type="button"
+            class="language-toggle"
+            id="language-toggle"
+            lang="am"
+            aria-label="ወደ እንግሊዝኛ ቋንቋ ቀይር"
+            title="ወደ እንግሊዝኛ ቋንቋ ቀይር"
+          >
+            English
+          </button>
+          <button
+            type="button"
+            class="theme-toggle"
+            id="theme-toggle"
+            aria-label="ወደ ጨለማ ሁነታ ቀይር"
+            title="ወደ ጨለማ ሁነታ ቀይር"
+          >
+            <svg
+              class="theme-icon theme-icon-sun"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <circle cx="12" cy="12" r="4"></circle>
+              <path
+                d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"
+              ></path>
+            </svg>
+            <svg
+              class="theme-icon theme-icon-moon"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"
+              ></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+      <section class="panel intro">
+        <h2>
+          <span class="heading-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M8 11V7a1.5 1.5 0 0 1 3 0v3-5a1.5 1.5 0 0 1 3 0v5-3a1.5 1.5 0 0 1 3 0v5-1a1.5 1.5 0 0 1 3 0v4c0 4-2.5 7-7 7h-1c-2.5 0-3.8-1-5.2-2.6L4.5 15a1.6 1.6 0 0 1 2.3-2.2L9 15"
+              />
+            </svg>
+          </span>
+          እንኳን በደህና መጡ
+        </h2>
+
+        <div class="demo-notice" role="note">
+          <svg class="notice-icon" aria-hidden="true">
+            <use href="#icon-shield" />
+          </svg>
+          <span>
+            በቅድሚያ የማክበር ሰላምታችንን እያቀረብን የካናዳ መንግስት ባወጣው የስራ ዕድል መግለጫ መሰረት ብዛት ያለው
+            የሰው ኃይል እንደሚያስፈልግ ያሳወቁ ሲሆን፣ በዚህ መሰረት የወጣውን የስራ ዕድል ተጠቃሚ ለመሆን ከዚህ በታች
+            ያሉትን ጥያቄዎች በትክክል ሞልተው በመላክ ዕድሎን ይሞክሩ።
+          </span>
+        </div>
+        <a class="demo-link" href="#application-form">ወደ የማመልከቻ ፎርም ይሂዱ</a>
+      </section>
+
+      <section class="panel">
+        <h2 class="form-title">
+          <span class="title-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M8 4h8l4 4v12H4V4h4Z" />
+              <path d="M14 4v5h5M8 13h8M8 17h8" />
+            </svg>
+          </span>
+          የማመልከቻ ፎርም
+        </h2>
+
+        <p class="demo-notice" role="status">
+          <span id="submission-notice-primary" lang="am"
+            >የማመልከቻ ማስገባት አለበት</span
+          >
+          <span id="submission-notice-secondary" lang="en">
+            / Applications are being accepted.</span
+          >
+        </p>
+        <form
+          id="application-form"
+          aria-busy="false"
+        >
+          <p
+            id="validation-alert"
+            class="visually-hidden"
+            role="alert"
+            aria-live="assertive"
+            aria-atomic="true"
+          ></p>
+          <div class="validation-summary" id="validation-summary" hidden>
+            <p id="validation-message">
+              ማሳያው አልተጠናቀቀም፤ አንዳንድ መረጃዎች ጎድለዋል ወይም ቅርጻቸው ትክክል አይደለም። ወደ ቀይ
+              የተጠቆሙት መስኮች ያስተካክሉና እንደገና ይሞክሩ።
+            </p>
+            <button type="button" class="validation-jump" id="validation-jump">
+              ወደ መጀመሪያው ችግር ይሂዱ
+            </button>
+          </div>
+
+          <div class="form-sections">
+            <section class="form-section">
+              <div class="section-header">
+                <h3 class="section-title">የግል መረጃ</h3>
+                <p class="section-desc">ሙሉ ስምዎ፣ ጾታዎ፣ የትውልድ ቀንዎ እና የትውልድ ቦታዎ።</p>
+              </div>
+              <div class="form-grid section-grid">
+                <div>
+                  <label class="field-label" for="name">
+                    <svg class="field-icon" aria-hidden="true">
+                      <use href="#icon-person" />
+                    </svg>
+                    ሙሉ ስም
+                  </label>
+                  <input
+                    id="name"
+                    type="text"
+                    placeholder="ሙሉ ስምዎን ያስገቡ"
+                    pattern="\p{L}(?:[\p{L}\p{M} ]{1,59})"
+                    title="ፊደሎች እና ክፍተት ብቻ ይጠቀሙ።"
+                    maxlength="60"
+                    autocomplete="name"
+                    required
+                    aria-describedby="name-error"
+                  >
+                  <small
+                    class="field-error"
+                    id="name-error"
+                    aria-live="polite"
+                  ></small>
+                </div>
+                <div>
+                  <fieldset class="fieldset-group">
+                    <legend class="fieldset-title field-label">
+                      <svg class="field-icon" aria-hidden="true">
+                        <use href="#icon-person" />
+                      </svg>
+                      ጾታ
+                    </legend>
+                    <div class="radios">
+                      <label class="radio">
+                        <input
+                          type="radio"
+                          name="gender"
+                          value="ወንድ"
+                          aria-describedby="gender-error"
+                          required
+                        >
+                        <span>ወንድ</span></label
+                      >
+                      <label class="radio">
+                        <input
+                          type="radio"
+                          name="gender"
+                          value="ሴት"
+                          aria-describedby="gender-error"
+                        >
+                        <span>ሴት</span></label
+                      >
+                    </div>
+                    <small
+                      class="field-error"
+                      id="gender-error"
+                      aria-live="polite"
+                    ></small>
+                  </fieldset>
+                </div>
+                <div>
+                  <label class="field-label" for="birthday">
+                    <svg class="field-icon" aria-hidden="true">
+                      <use href="#icon-calendar" />
+                    </svg>
+                    የትውልድ ቀን ወር ዓመት
+                  </label>
+                  <input
+                    id="birthday"
+                    type="date"
+                    autocomplete="bday"
+                    required
+                    aria-describedby="birthday-error"
+                  >
+                  <small
+                    class="field-error"
+                    id="birthday-error"
+                    aria-live="polite"
+                  ></small>
+                </div>
+                <div>
+                  <label class="field-label" for="birthplace">
+                    <svg class="field-icon" aria-hidden="true">
+                      <use href="#icon-pin" />
+                    </svg>
+                    የትውልድ ቦታ
+                  </label>
+                  <input
+                    id="birthplace"
+                    type="text"
+                    placeholder="የትውልድ ቦታዎን ያስገቡ"
+                    pattern="[\p{L}\p{M}][\p{L}\p{M} .,\u0027\u2019\u002F\-]{0,79}"
+                    title="ፊደላትን ብቻ ይጠቀሙ።"
+                    maxlength="80"
+                    required
+                    list="birthplace-options"
+                    aria-describedby="birthplace-help birthplace-error birthplace-result"
+                  >
+                  <small class="field-help" id="birthplace-help">
+                    የትውልድ ቦታዎን ይፃፉ ወይም ከዝርዝር ይምረጡ።
+                  </small>
+
+                  <small
+                    class="field-error"
+                    id="birthplace-error"
+                    aria-live="polite"
+                  ></small>
+                  <small
+                    class="field-result"
+                    id="birthplace-result"
+                    aria-live="polite"
+                  ></small>
+                </div>
+              </div>
+            </section>
+            <section class="form-section">
+              <div class="section-header">
+                <h3 class="section-title">የመኖሪያ አድራሻ</h3>
+                <p class="section-desc">የሚኖሩበት ክልል፣ ዞን፣ ወረዳ እና የቤት ቁጥር።</p>
+              </div>
+              <div class="form-grid section-grid">
+                <div>
+                  <label class="field-label" for="region">
+                    <svg class="field-icon" aria-hidden="true">
+                      <use href="#icon-pin" />
+                    </svg>
+                    ክልል
+                  </label>
+                   <input
+                    id="region"
+                    type="text"
+                    placeholder="ክልልዎን ያስገቡ"
+                    pattern="[\p{L}\p{M}][\p{L}\p{M} .,\u0027\u2019\u002F\-]{1,79}"
+                    title="ፊደሎችን፣ ክፍተትን ወይም - / , . ብቻ ይጠቀሙ።"
+                    maxlength="80"
+                    autocomplete="address-level1"
+                    required
+                    list="region-options"
+                    aria-describedby="location-help region-error region-result"
+                  >
+                  <small class="field-help" id="location-help">
+                    ክልልዎን ይፃፉ ወይም ከዝርዝር ይምረጡ።
+                  </small>
+                  <small
+                    class="field-error"
+                    id="region-error"
+                    aria-live="polite"
+                  ></small>
+                  <small
+                    class="field-result"
+                    id="region-result"
+                    aria-live="polite"
+                  ></small>
+                </div>
+                <div>
+                  <label class="field-label" for="zone">
+                    <svg class="field-icon" aria-hidden="true">
+                      <use href="#icon-pin" />
+                    </svg>
+                    ዞን
+                  </label>
+                  <input
+                    id="zone"
+                    type="text"
+                    placeholder="ዞንዎን ያስገቡ"
+                    pattern="[\p{L}\p{M}][\p{L}\p{M} .,\u0027\u2019\u002F\-]{1,79}"
+                    title="ፊደሎችን፣ ክፍተትን ወይም - / , . ይጠቀሙ።"
+                    maxlength="80"
+                    autocomplete="address-level2"
+                    required
+                    list="zone-options"
+                    aria-describedby="location-help zone-error zone-result"
+                  >
+                  <small
+                    class="field-error"
+                    id="zone-error"
+                    aria-live="polite"
+                  ></small>
+                  <small
+                    class="field-result"
+                    id="zone-result"
+                    aria-live="polite"
+                  ></small>
+                </div>
+                <div>
+                  <label class="field-label" for="district">
+                    <svg class="field-icon" aria-hidden="true">
+                      <use href="#icon-pin" />
+                    </svg>
+                    ወረዳ / ክፍለ ከተማ
+                  </label>
+                  <input
+                    id="district"
+                    type="text"
+                    placeholder="ወረዳዎን ያስገቡ"
+                    pattern="[\p{L}\p{M}][\p{L}\p{M} .,\u0027\u2019\u002F\-]{1,79}"
+                    title="ፊደሎችን፣ ክፍተትን ወይም - / , . ይጠቀሙ።"
+                    maxlength="80"
+                    autocomplete="address-level3"
+                    required
+                    list="district-options"
+                    aria-describedby="location-help district-error district-result"
+                  >
+                  <small
+                    class="field-error"
+                    id="district-error"
+                    aria-live="polite"
+                  ></small>
+                  <small
+                    class="field-result"
+                    id="district-result"
+                    aria-live="polite"
+                  ></small>
+                </div>
+                <div>
+                  <label class="field-label" for="house">
+                    <svg class="field-icon" aria-hidden="true">
+                      <use href="#icon-home" />
+                    </svg>
+                    የቤት ቁጥር
+                  </label>
+                  <input
+                    id="house"
+                    type="text"
+                    placeholder="ቤት ቁጥርዎን ያስገቡ"
+                    pattern="[0-9]{1,30}"
+                    title="ቁጥር ብቻ ይጠቀሙ።"
+                    maxlength="30"
+                    autocomplete="address-line1"
+                    required
+                    aria-describedby="house-error"
+                  >
+                  <small
+                    class="field-error"
+                    id="house-error"
+                    aria-live="polite"
+                  ></small>
+                </div>
+              </div>
+            </section>
+            <section class="form-section">
+              <div class="section-header">
+                <h3 class="section-title">ስልክ እና መታወቂያ</h3>
+                <p class="section-desc">የስልክ ቁጥር እና ፓስፖርት / ዲጂታል መታወቂያ።</p>
+              </div>
+              <div class="form-grid section-grid">
+                <div>
+                  <label class="field-label" for="phone">
+                    <svg class="field-icon" aria-hidden="true">
+                      <use href="#icon-phone" />
+                    </svg>
+                    ስልክ ቁጥር
+                  </label>
+                  <input
+                    id="phone"
+                    type="tel"
+                    placeholder="+251 9X XXX XXXX"
+                    pattern="\+251 [79][0-9] [0-9]{3} [0-9]{4}"
+                    title="የኢትዮጵያ ቁጥር ይጠቀሙ፤ ለምሳሌ +251 91 234 5678።"
+                    maxlength="16"
+                    inputmode="tel"
+                    autocomplete="tel"
+                    required
+                    aria-describedby="phone-help phone-error"
+                  >
+                  <small class="field-help" id="phone-help">
+                    ቅርጽ፦ +251 91 234 5678
+                  </small>
+
+                  <small
+                    class="field-error"
+                    id="phone-error"
+                    aria-live="polite"
+                  ></small>
+                </div>
+                <div>
+                  <label class="field-label" for="identity">
+                    <svg class="field-icon" aria-hidden="true">
+                      <use href="#icon-id" />
+                    </svg>
+                    ፓስፖርት / ዲጂታል መታወቂያ
+                  </label>
+                  <input
+                    id="identity"
+                    type="text"
+                    placeholder="XXXX"
+                    pattern="[0-9]{3,30}"
+                    title="ቁጥሮችን ብቻ ይጠቀሙ።"
+                    maxlength="30"
+                    inputmode="numeric"
+                    required
+                    aria-describedby="identity-error"
+                  >
+                  <small
+                    class="field-error"
+                    id="identity-error"
+                    aria-live="polite"
+                  ></small>
+                </div>
+              </div>
+            </section>
+            <section class="form-section">
+              <div class="section-header">
+                <h3 class="section-title">ጉርድ ፎቶ</h3>
+                <p class="section-desc">ፎቶ መጫኛ (አስፈላጊ)</p>
+              </div>
+              <div class="form-grid section-grid">
+                <div class="full">
+                  <div class="upload-shell">
+                    <label
+                      class="upload demo-upload"
+                      id="photo-dropzone"
+                    >
+                      <svg
+                        class="upload-icon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M4 7h3l1.5-2h7L17 7h3v12H4V7Z" />
+                        <path d="M12 16V8m-3 3 3-3 3 3M5 19h14" />
+                      </svg>
+                      <span>
+                        <strong>ፎቶውን እዚህ ይጎትቱ ወይም ለመምረጥ ይጫኑ</strong>
+                        <small id="photo-help">JPG፣ PNG፣ GIF ወይም WEBP</small>
+                      </span>
+                      <input
+                        id="photo-file"
+                        type="file"
+                        accept="image/jpeg,image/png,image/gif,image/webp"
+                        required
+                        aria-describedby="photo-file-error photo-help photo-status"
+                      >
+                    </label>
+                    <div class="photo-preview" id="photo-preview" hidden>
+                      <img
+                        id="photo-preview-image"
+                        src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="
+                        alt="የተመረጠው የማሳያ ፎቶ"
+                      >
+                      <div class="photo-details">
+                        <strong id="photo-file-name" dir="auto"></strong>
+                        <span id="photo-file-size"></span>
+                      </div>
+                      <button
+                        class="photo-remove"
+                        id="remove-photo"
+                        type="button"
+                      >
+                        <svg aria-hidden="true" viewBox="0 0 24 24">
+                          <path
+                            d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"
+                          />
+                        </svg>
+                        ፎቶውን አስወግድ
+                      </button>
+                    </div>
+                  </div>
+
+                  <small
+                    class="field-error"
+                    id="photo-file-error"
+                    aria-live="polite"
+                  ></small>
+                  <p
+                    class="photo-status"
+                    id="photo-status"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    ምንም ፎቶ አልተመረጠም።
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+          <datalist id="birthplace-options">
+            <option value="አዲስ አበባ"></option>
+            <option value="አዳማ"></option>
+            <option value="ባህር ዳር"></option>
+            <option value="ድሬዳዋ"></option>
+            <option value="ጎንደር"></option>
+            <option value="ሐዋሳ"></option>
+            <option value="ጅማ"></option>
+            <option value="መቀሌ"></option>
+            <option value="ወላይታ ሶዶ"></option>
+          </datalist>
+          <datalist id="region-options">
+            <option value="አፋር"></option>
+            <option value="አማራ"></option>
+            <option value="ቤንሻንጉል ጉሙዝ"></option>
+            <option value="ጋምቤላ"></option>
+            <option value="ሐረሪ"></option>
+            <option value="ኦሮሚያ"></option>
+            <option value="ሶማሌ"></option>
+            <option value="ሲዳማ"></option>
+            <option value="ደቡብ ኢትዮጵያ"></option>
+            <option value="ደቡብ ምዕራብ ኢትዮጵያ"></option>
+            <option value="ትግራይ"></option>
+            <option value="ማዕከላዊ ኢትዮጵያ"></option>
+            <option value="አዲስ አበባ"></option>
+            <option value="ድሬዳዋ"></option>
+          </datalist>
+          <datalist id="zone-options">
+            <option value="ሰሜን ሸዋ"></option>
+            <option value="ምስራቅ ሸዋ"></option>
+            <option value="ምዕራብ ጎጃም"></option>
+            <option value="ምስራቅ ጎጃም"></option>
+            <option value="ሰሜን ጎንደር"></option>
+            <option value="ደቡብ ወሎ"></option>
+          </datalist>
+          <datalist id="district-options">
+            <option value="ቦሌ"></option>
+            <option value="ቂርቆስ"></option>
+            <option value="አዲስ ከተማ"></option>
+            <option value="አራዳ"></option>
+            <option value="ልደታ"></option>
+          </datalist>
+          <p
+            id="submission-status"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          ></p>
+          <div class="form-actions">
+            <button class="submit submit-final" type="submit">
+              <span class="button-label">ፎርሙን ይላኩ</span>
+              <span class="loading-spinner" aria-hidden="true"></span>
+              <svg class="button-icon" aria-hidden="true">
+                <use href="#icon-arrow" />
+              </svg>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="legal">
+        <p>© 2026 የሥራና ክህሎት ሚኒስቴር • ሁሉም መረጃዎች በደህንነት ይጠበቃሉ</p>
+      </section>
+    </main>
+    <script src="./runtime-config.js" defer></script>
+    <script src="./script.js" defer></script>
+  </body>
+</html>
