@@ -26,21 +26,21 @@ jobs:
         run: npm test
 
       - name: Typecheck
-        run: npx tsc --noEmit
+        run: ./node_modules/.bin/tsc --noEmit
 
       - name: Verify production build
         run: node scripts/build-dist.mjs
 
       - name: Scan for hardcoded secrets
         run: |
-          if grep -rn "sb_publishable\|vkkezwntacfzyctveerm\|yhfeywwxdonbzuoibukk\|sk_live\|sk_test" --include="*.js" --include="*.ts" --include="*.html" --include="*.json" . ; then
+          if grep -rn "sb_publishable\|vkkezwntacfzyctveerm\|yhfeywwxdonbzuoibukk\|sk_live\|sk_test" --include="*.js" --include="*.ts" --include="*.html" --include="*.json" . --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=dist --exclude-dir=.vercel ; then
             echo "::error::Hardcoded secrets or project references found"
             exit 1
           fi
 
       - name: Scan for Cloudflare Turnstile references
         run: |
-          if grep -rni "turnstile\|cloudflare" --include="*.js" --include="*.ts" --include="*.html" . ; then
+          if grep -rni "turnstile\|cloudflare" --include="*.js" --include="*.ts" --include="*.html" . --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=dist --exclude-dir=.vercel ; then
             echo "::error::Cloudflare Turnstile references found"
             exit 1
           fi
