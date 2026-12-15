@@ -196,14 +196,11 @@ const checkRateLimit = async (
   supabase: ReturnType<typeof createClient>,
   identifier: string,
 ): Promise<{ allowed: boolean; remaining: number; resetAt: string }> => {
-  const { data, error } = await supabase.rpc(
-    "check_submission_rate_limit",
-    {
-      p_identifier: identifier,
-      p_limit: rateLimitMax,
-      p_window_seconds: rateLimitWindowSeconds,
-    },
-  );
+  const { data, error } = await supabase.rpc("check_submission_rate_limit", {
+    p_identifier: identifier,
+    p_limit: rateLimitMax,
+    p_window_seconds: rateLimitWindowSeconds,
+  });
 
   if (error) {
     throw error;
@@ -489,7 +486,10 @@ serve(async (req: Request) => {
         .from("application-photos")
         .remove([uploadedFileName])
         .catch((cleanupError: unknown) =>
-          console.error("Could not remove orphaned application photo:", cleanupError),
+          console.error(
+            "Could not remove orphaned application photo:",
+            cleanupError,
+          ),
         );
     }
 
