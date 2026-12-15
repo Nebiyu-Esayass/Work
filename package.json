@@ -1,5 +1,12 @@
 {
+  "scripts": {
+    "test": "vitest run"
+  },
   "dependencies": {
     "@keploy/capture-sdk": "^3.5.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "vitest": "^3.2.7"
   }
 }

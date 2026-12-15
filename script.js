@@ -1,3 +1,5 @@
+import { formatPhoneNumber } from "./src/formatters.js";
+
 const form = document.querySelector("#application-form");
 const submitButton = form.querySelector(".submit-final");
 const submissionStatus = document.querySelector("#submission-status");
@@ -820,28 +822,6 @@ validationJump.addEventListener("click", () => {
   firstInvalidInput.scrollIntoView({ block: "center", behavior: "auto" });
   firstInvalidInput.focus({ preventScroll: true });
 });
-
-const formatPhoneNumber = (value) => {
-  const trimmedValue = value.trim();
-  let digits = value.replace(/\D/g, "");
-
-  if (trimmedValue === "0") return "0";
-  if (/^\+?251/.test(trimmedValue)) {
-    digits = digits.slice(3);
-  } else if (digits.startsWith("0")) {
-    digits = digits.slice(1);
-  }
-
-  digits = digits.slice(0, 9);
-  if (!digits) return trimmedValue.startsWith("+251") ? "+251" : "";
-
-  const groups = [
-    digits.slice(0, 2),
-    digits.slice(2, 5),
-    digits.slice(5, 9),
-  ].filter(Boolean);
-  return `+251 ${groups.join(" ")}`;
-};
 
 phoneInput.addEventListener("input", () => {
   const previousValue = phoneInput.value;
