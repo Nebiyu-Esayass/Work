@@ -43,11 +43,12 @@ describe("Security: server-side rate limiting via PostgreSQL", () => {
     ? read("supabase/migrations/002_rate_limiting_and_private_photos.sql")
     : "";
 
-  test("Rate limiting table exists in migration", () => {
-    expect(migration).toContain("rate_limit_submissions");
+  test("Sliding-window rate limiting event log exists in migration", () => {
+    expect(migration).toContain("rate_limit_events");
     expect(migration).toContain("identifier");
-    expect(migration).toContain("window_start");
-    expect(migration).toContain("attempt_count");
+    expect(migration).toContain("created_at");
+    // The legacy fixed-window table is retained (hardened, unused), not dropped.
+    expect(migration).toContain("rate_limit_submissions");
   });
 
   test("Rate limiting RPC function exists in migration", () => {
@@ -60,10 +61,35 @@ describe("Security: server-side rate limiting via PostgreSQL", () => {
     expect(edgeFunction).toContain("supabase.rpc");
   });
 
-  test("Rate limiting uses client IP as identifier", () => {
-    expect(edgeFunction).toContain("clientIp");
-    expect(edgeFunction).toContain("x-forwarded-for");
-    expect(edgeFunction).toContain("x-real-ip");
+  test("Submission rate limiting uses the verified user ID, not headers or body", () => {
+    const shared = read("supabase/functions/_shared/auth-identity.mjs");
+    const both = `${edgeFunction}\n${shared}`;
+    expect(edgeFunction).toContain("resolveVerifiedUser");
+    expect(edgeFunction).toContain("deriveSubmissionRateLimitIdentifier");
+    expect(edgeFunction).toContain("authSupabase.auth.getUser");
+    expect(edgeFunction).toContain("serviceSupabase");
+    expect(both).toContain("user:${userId}");
+    // Identity headers and client-supplied forwarding data are not used.
+    expect(both).not.toMatch(/cf-connecting-ip/i);
+    expect(both).not.toMatch(/x-forwarded-for/i);
+    expect(both).not.toMatch(/x-real-ip/i);
+    expect(both).not.toMatch(/sha256Hex/i);
+    expect(edgeFunction).not.toContain("deriveRateLimitIdentifier");
+    expect(edgeFunction).not.toContain("extractTrustedClientIp");
+    expect(edgeFunction).not.toMatch(/submission\.user_id/);
+  });
+
+  test("script.js obtains an anonymous Auth session before submission", () => {
+    const script = read("script.js");
+    expect(script).toContain("/auth/v1/signup");
+    expect(script).toContain("grant_type=refresh_token");
+    expect(script).toContain("ensureAnonymousSession");
+    expect(script).toContain("Authorization: `Bearer ${session.access_token}`");
+    const ensureCall = script.indexOf("session = await ensureAnonymousSession()");
+    const captchaRead = script.indexOf("hcaptcha.getResponse");
+    expect(ensureCall).toBeGreaterThan(-1);
+    expect(ensureCall).toBeLessThan(captchaRead);
+    expect(script).not.toContain("Authorization: `Bearer ${supabasePublishableKey}`");
   });
 
   test("Edge Function rejects requests when rate limit is exceeded", () => {
@@ -129,14 +155,24 @@ describe("Security: private photo storage and signed URLs", () => {
     expect(migration).toContain("public = false");
   });
 
-  test("Edge Function uses createSignedUrl instead of getPublicUrl", () => {
-    expect(edgeFunction).toContain("createSignedUrl");
+  test("Administrator endpoint uses createSignedUrl instead of getPublicUrl", () => {
+    const adminFunction = read(
+      "supabase/functions/get-application-photo/index.ts",
+    );
+    expect(adminFunction).toContain("createSignedUrl");
+    expect(adminFunction).not.toContain("getPublicUrl");
+    // The public submission endpoint issues no photo URL at all.
+    expect(edgeFunction).not.toContain("createSignedUrl");
     expect(edgeFunction).not.toContain("getPublicUrl");
   });
 
-  test("Signed URL has short expiry", () => {
-    expect(edgeFunction).toContain("signedUrlExpiresIn");
-    expect(edgeFunction).toContain("300");
+  test("Signed URL has short expiry (5 minutes, administrator endpoint only)", () => {
+    const shared = read("supabase/functions/_shared/security.mjs");
+    const adminFunction = read(
+      "supabase/functions/get-application-photo/index.ts",
+    );
+    expect(shared).toContain("SIGNED_URL_EXPIRES_SECONDS = 300");
+    expect(adminFunction).toContain("SIGNED_URL_EXPIRES_SECONDS");
   });
 
   test("No anonymous storage read policies are created", () => {
@@ -155,8 +191,12 @@ describe("Security: private photo storage and signed URLs", () => {
     }
   });
 
-  test("Photo URL field is null in application insert", () => {
-    expect(edgeFunction).toContain("photo_url: null");
+  test("Application row stores a null photo URL and uses the verified user ID", () => {
+    const shared = read("supabase/functions/_shared/auth-identity.mjs");
+    expect(shared).toContain("photo_url: null");
+    expect(shared).toContain("user_id: userId");
+    expect(edgeFunction).toContain("buildApplicationRow");
+    expect(edgeFunction).toContain("userId: verifiedUserId");
   });
 });
 

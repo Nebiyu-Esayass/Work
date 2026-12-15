@@ -31,6 +31,13 @@ const config = {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     "",
   hcaptchaSiteKey: process.env.HCAPTCHA_SITE_KEY || "",
+  // Independent enable switch: only the exact value "true" enables the
+  // browser form. Supabase credentials alone never enable submissions,
+  // and the production default is false.
+  publicSubmissionsEnabled:
+    String(process.env.PUBLIC_SUBMISSIONS_ENABLED || "")
+      .trim()
+      .toLowerCase() === "true",
 };
 
 const output = `window.__WORK_OPPORTUNITY_CONFIG__ = ${JSON.stringify(

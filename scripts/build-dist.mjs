@@ -37,6 +37,14 @@ const config = {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     "",
   hcaptchaSiteKey: process.env.HCAPTCHA_SITE_KEY || "",
+  // Independent enable switch: only the exact value "true" enables the
+  // browser form. Supabase credentials alone never enable submissions,
+  // and the production default is false. Keep in sync with
+  // scripts/generate-runtime-config.mjs.
+  publicSubmissionsEnabled:
+    String(process.env.PUBLIC_SUBMISSIONS_ENABLED || "")
+      .trim()
+      .toLowerCase() === "true",
 };
 
 await rm(distDir, { recursive: true, force: true });
@@ -53,4 +61,4 @@ await writeFile(join(distDir, "runtime-config.js"), output, "utf8");
 
 console.log(`Build complete: ${distDir}/`);
 console.log(`  Assets: ${productionAssets.join(", ")}`);
-console.log(`  runtime-config.js generated (supabaseUrl=${Boolean(config.supabaseUrl)}, hcaptchaSiteKey=${Boolean(config.hcaptchaSiteKey)})`);
+console.log(`  runtime-config.js generated (supabaseUrl=${Boolean(config.supabaseUrl)}, hcaptchaSiteKey=${Boolean(config.hcaptchaSiteKey)}, publicSubmissionsEnabled=${config.publicSubmissionsEnabled})`);

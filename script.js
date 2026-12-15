@@ -58,7 +58,6 @@ const allowedPhotoTypes = new Set([
   "image/webp",
 ]);
 const maxPhotoSize = 5 * 1024 * 1024;
-const publicSubmissionsEnabled = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
 const submissionEndpoint = SUPABASE_URL
   ? `${SUPABASE_URL}/functions/v1/submit-application`
   : "";
@@ -68,6 +67,17 @@ const hcaptchaSiteKey = String(
 )
   .trim();
 const hcaptchaRequired = !!hcaptchaSiteKey;
+// Independent submission enable switch. Submissions stay disabled unless
+// PUBLIC_SUBMISSIONS_ENABLED is explicitly true; Supabase credentials on
+// their own never enable submissions. The Edge Function enforces the same
+// switch server-side. Production default is false.
+const PUBLIC_SUBMISSIONS_ENABLED =
+  runtimeConfig.publicSubmissionsEnabled === true ||
+  String(buildTimeEnv.PUBLIC_SUBMISSIONS_ENABLED || "")
+    .trim()
+    .toLowerCase() === "true";
+const publicSubmissionsEnabled =
+  PUBLIC_SUBMISSIONS_ENABLED && !!(SUPABASE_URL && SUPABASE_ANON_KEY);
 let selectedPhoto = null;
 let photoObjectUrl = null;
 let hcaptchaWidgetId = null;
@@ -75,6 +85,153 @@ let hcaptchaToken = null;
 let validationAttempted = false;
 const registeredPhoneNumbers = new Set();
 const registeredIdentities = new Set();
+
+// ---------------------------------------------------------------------------
+// Anonymous Supabase Auth session
+//
+// The form obtains a Supabase Auth session before submission (restoring a
+// stored session, refreshing it, or creating an anonymous user) and sends
+// that user's access token to the Edge Function. The Edge Function verifies
+// the token with Supabase Auth and uses the verified sub as the rate-limit
+// identity. The submit body never contains a user ID.
+//
+// Anonymous IDs are per browser profile/storage. Clearing storage, using a
+// private window, or using another browser/device creates a new anonymous
+// user with its own rate-limit bucket. This raises cost and gives stable
+// per-session limiting; it is not a strong per-person identity. Enable
+// Supabase anonymous sign-ins (and their rate limits/CAPTCHA settings) in
+// the Supabase Auth configuration. Tokens are never logged.
+// ---------------------------------------------------------------------------
+const AUTH_STORAGE_KEY = "work_opportunity_anon_session";
+let authSession = null;
+let authSessionPromise = null;
+
+const readStoredSession = () => {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      !parsed ||
+      typeof parsed.access_token !== "string" ||
+      typeof parsed.refresh_token !== "string"
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+};
+
+const writeStoredSession = (session) => {
+  try {
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+  } catch {
+    // Storage can be unavailable (privacy mode/quota). The session remains
+    // in memory for this page load; submissions still work until reload.
+  }
+};
+
+const clearStoredSession = () => {
+  try {
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+  } catch {
+    // Ignore storage unavailability.
+  }
+};
+
+const isSessionFresh = (session) =>
+  !!session &&
+  typeof session.access_token === "string" &&
+  session.access_token.length > 0 &&
+  Number.isFinite(Number(session.expires_at)) &&
+  Number(session.expires_at) > Math.floor(Date.now() / 1000) + 60;
+
+const authRequestHeaders = () => ({
+  apikey: SUPABASE_ANON_KEY,
+  "Content-Type": "application/json",
+});
+
+const refreshAnonymousSession = async (refreshToken) => {
+  const response = await fetch(
+    `${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,
+    {
+      method: "POST",
+      headers: authRequestHeaders(),
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    },
+  );
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data?.access_token || !data?.refresh_token) {
+    throw new Error("anonymous_refresh_failed");
+  }
+  const session = {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token,
+    expires_at:
+      data.expires_at ??
+      Math.floor(Date.now() / 1000) + (data.expires_in ?? 3600),
+  };
+  writeStoredSession(session);
+  return session;
+};
+
+const signInAnonymously = async () => {
+  // Supabase anonymous sign-in: POST /auth/v1/signup with no email/password.
+  // Requires anonymous sign-ins to be enabled in the Supabase Auth settings.
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+    method: "POST",
+    headers: authRequestHeaders(),
+    body: JSON.stringify({ data: {}, gotrue_meta_security: {} }),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data?.access_token || !data?.refresh_token) {
+    throw new Error("anonymous_signin_failed");
+  }
+  const session = {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token,
+    expires_at:
+      data.expires_at ??
+      Math.floor(Date.now() / 1000) + (data.expires_in ?? 3600),
+  };
+  writeStoredSession(session);
+  return session;
+};
+
+const ensureAnonymousSession = async () => {
+  if (authSession && isSessionFresh(authSession)) {
+    return authSession;
+  }
+  if (authSessionPromise) {
+    return authSessionPromise;
+  }
+
+  authSessionPromise = (async () => {
+    const stored = readStoredSession();
+    if (stored) {
+      if (isSessionFresh(stored)) {
+        authSession = stored;
+        return authSession;
+      }
+      if (stored.refresh_token) {
+        try {
+          authSession = await refreshAnonymousSession(stored.refresh_token);
+          return authSession;
+        } catch {
+          clearStoredSession();
+        }
+      }
+    }
+    authSession = await signInAnonymously();
+    return authSession;
+  })().finally(() => {
+    authSessionPromise = null;
+  });
+
+  return authSessionPromise;
+};
 
 const birthdayInput = document.querySelector("#birthday");
 const today = new Date();
@@ -837,8 +994,10 @@ form.addEventListener("submit", async (event) => {
 
   if (!publicSubmissionsEnabled) {
     setSubmissionStatus(
-      "የሰርቨር ማድረግ ተቆርጸምም። የሥራ ዕድል አይሰራም።",
-      "Supabase is not configured. Submission is disabled.",
+      "የማመልከቻ ማስገባት ዝግ ነው። Submission is disabled.",
+      PUBLIC_SUBMISSIONS_ENABLED
+        ? "Supabase is not configured. Submission is disabled."
+        : "Public submissions are not enabled. Submission is disabled.",
     );
     return;
   }
@@ -859,8 +1018,37 @@ form.addEventListener("submit", async (event) => {
   request.append("submission", JSON.stringify(payload));
   request.append("photo", selectedPhoto, selectedPhoto.name);
 
+  // A valid Supabase Auth session is required before any CAPTCHA token is
+  // consumed or the submission is sent. The Edge Function re-verifies the
+  // access token server-side and uses the verified sub for rate limiting.
+  submitButton.disabled = true;
+  form.setAttribute("aria-busy", "true");
+  setSubmissionStatus(
+    "የማመልከቻ ተመዝግቧል…",
+    "Creating an anonymous session…",
+  );
+
+  let session;
+  const resetSubmissionUI = () => {
+    form.setAttribute("aria-busy", "false");
+    submitButton.disabled = false;
+    updateSubmitButtonState();
+  };
+  try {
+    session = await ensureAnonymousSession();
+  } catch (error) {
+    console.error("Anonymous session unavailable.", error);
+    resetSubmissionUI();
+    setSubmissionStatus(
+      "የማመልከቻ ማስገባት አልተቻለም። Submission is disabled.",
+      "Anonymous sign-in is unavailable. Submissions are disabled.",
+    );
+    return;
+  }
+
   if (hcaptchaRequired) {
     if (typeof hcaptcha === "undefined" || hcaptchaWidgetId === null) {
+      resetSubmissionUI();
       setSubmissionStatus(
         "የCAPTCHA ማድረግ ተቆርጸምም።",
         "CAPTCHA is not available. Submission is disabled.",
@@ -869,6 +1057,7 @@ form.addEventListener("submit", async (event) => {
     }
     hcaptchaToken = hcaptcha.getResponse(hcaptchaWidgetId);
     if (!hcaptchaToken) {
+      resetSubmissionUI();
       setSubmissionStatus(
         "እባክዎ የCAPTCHA ማስታወቂያን ለመፈተል ይህንን ይዘቱ።",
         "Please complete the CAPTCHA challenge before submitting.",
@@ -878,8 +1067,6 @@ form.addEventListener("submit", async (event) => {
     request.append("hcaptcha_token", hcaptchaToken);
   }
 
-  submitButton.disabled = true;
-  form.setAttribute("aria-busy", "true");
   setSubmissionStatus("በመላክ ላይ…", "Submitting securely…");
 
   try {
@@ -887,12 +1074,16 @@ form.addEventListener("submit", async (event) => {
       method: "POST",
       headers: {
         apikey: supabasePublishableKey,
-        Authorization: `Bearer ${supabasePublishableKey}`,
+        Authorization: `Bearer ${session.access_token}`,
       },
       body: request,
     });
     const result = await response.json();
     if (!response.ok) {
+      if (response.status === 401) {
+        clearStoredSession();
+        authSession = null;
+      }
       throw new Error(result.error || "Submission was rejected.");
     }
 
@@ -912,7 +1103,7 @@ form.addEventListener("submit", async (event) => {
     );
   } finally {
     form.setAttribute("aria-busy", "false");
-    submitButton.disabled = true;
+    updateSubmitButtonState();
     if (hcaptchaWidgetId !== null && typeof hcaptcha !== "undefined") {
       hcaptcha.reset(hcaptchaWidgetId);
     }

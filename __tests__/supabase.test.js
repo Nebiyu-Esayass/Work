@@ -83,9 +83,13 @@ describe("Supabase client configuration", () => {
     expect(content).toContain("Custom location accepted.");
   });
 
-  test("script.js sends Supabase function authorization", () => {
+  test("script.js sends the verified user token to the submit function", () => {
     const content = fs.readFileSync(path.join(repoRoot, "script.js"), "utf8");
-    expect(content).toContain("Authorization: `Bearer ${supabasePublishableKey}`");
+    expect(content).toContain("Authorization: `Bearer ${session.access_token}`");
+    expect(content).toContain("apikey: supabasePublishableKey");
+    expect(content).not.toContain(
+      "Authorization: `Bearer ${supabasePublishableKey}`",
+    );
     expect(content).toContain("__WORK_OPPORTUNITY_CONFIG__");
   });
 
