@@ -157,6 +157,8 @@ const isValidSubmission = (value: unknown): value is Record<string, string> => {
 };
 
 // Verify an hCaptcha token with hCaptcha's verification API.
+// A bounded timeout prevents the Edge Function from hanging when hCaptcha
+// is slow or unreachable, which would otherwise exceed the function timeout.
 const verifyCaptcha = async (
   secretKey: string,
   token: string,
@@ -169,15 +171,21 @@ const verifyCaptcha = async (
   formData.append("secret", secretKey);
   formData.append("response", token);
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 5000);
+
   try {
     const response = await fetch("https://hcaptcha.com/siteverify", {
       method: "POST",
       body: formData,
+      signal: controller.signal,
     });
     const result = await response.json();
     return result.success === true;
   } catch {
     return false;
+  } finally {
+    clearTimeout(timeoutId);
   }
 };
 
