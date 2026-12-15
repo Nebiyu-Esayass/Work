@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@keploy/capture-sdk": "^3.5.2"
+  }
+}
