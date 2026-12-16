@@ -1,4 +1,5 @@
 mock:
   command: 'npm test'
   appId: 9d901e52-76f9-4b2b-b778-8bda24aeaa98
+  local: true
 appName: Work
