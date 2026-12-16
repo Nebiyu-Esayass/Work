@@ -1,6 +1,6 @@
 export const formatPhoneNumber = (value) => {
   const trimmedValue = value.trim();
-  let digits = value.replace(/\D/g, "");
+  let digits = trimmedValue.replace(/\D/g, "");
 
   if (trimmedValue === "0") return "0";
   if (/^\+?251/.test(trimmedValue)) {
