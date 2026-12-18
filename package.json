@@ -1,0 +1,40 @@
+{
+  "name": "canada-work-opportunity",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@auth/core": "^0.34.2",
+    "@auth/drizzle-adapter": "^1.11.3",
+    "@neondatabase/serverless": "^0.10.4",
+    "argon2": "^0.41.1",
+    "drizzle-orm": "^0.45.4",
+    "next": "^16.5.2",
+    "next-auth": "^5.0.0-beta.25",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "resend": "^4.0.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^22.13.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "autoprefixer": "^10.4.21",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "postcss": "^8.5.3",
+    "prettier": "^3.5.0",
+    "prettier-plugin-tailwindcss": "^0.6.11",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.0",
+    "vitest": "^5.1.2"
+  }
+}
